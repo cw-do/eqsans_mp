@@ -58,6 +58,7 @@
   .cyclehead h2{margin:0;font-size:24px;font-weight:600}
   .badge{font-size:12px;padding:2px 9px;border-radius:3px;border:1px solid var(--line);
     color:var(--muted);background:var(--bg2)}
+  #tabs button[hidden]{display:none !important}
   .badge.latest{color:#fff;background:var(--green);border-color:var(--green);font-weight:600}
   .badge.warn{color:var(--warn);border-color:#d8c48a;background:#fbf3dc}
   .sub{color:var(--muted);font-size:13px;margin:2px 0 22px}
@@ -281,6 +282,26 @@ const D = window.EQSANS_DATA || {cycles:[]};
 const byId = Object.fromEntries(D.cycles.map(c => [c.id, c]));
 let current = D.cycles[0] ? D.cycles[0].id : null;
 let view = "summary";
+
+/* Study tabs belong to the cycle whose data they analyse: they are shown only when
+   that cycle is selected. Tabs not listed here (Summary/Details/README/Standards/Masks,
+   Choppers, Calibration guide, Reduction flow, drtsans sensitivity, Direct beam over
+   the years, Atten) are shown for every cycle. monoWL3 shows a cycle's own beam
+   spectra, so it appears only for cycles that have them. */
+const STUDY_CYCLE = {
+  monowl:"2026B", monowl2:"2026B", monowl4:"2026B", monowl5:"2026B",
+  senssummary:"2026B", water:"2026B", water2:"2026B", water3:"2026B", water4:"2026B",
+  water5:"2026B", water6:"2026B", water7:"2026B", water8:"2026B",
+  floods2026B:"2026B", backgrounds2026B:"2026B", blockedbeam:"2026B",
+};
+function tabVisible(v, cid){
+  if(v === "monowl3"){ const c = byId[cid]; return !!(c && c.beam_spectra && c.beam_spectra.records && c.beam_spectra.records.length); }
+  return !STUDY_CYCLE[v] || STUDY_CYCLE[v] === cid;
+}
+function updateTabs(){
+  document.querySelectorAll("#tabs button").forEach(b=>{ b.hidden = !tabVisible(b.dataset.view, current); });
+  if(!tabVisible(view, current)){ view = "summary"; setActiveTab(view); }
+}
 
 /* ---------- small helpers ---------- */
 function el(tag, cls, html){
@@ -1564,7 +1585,7 @@ function buildSelect(){
     sel.append(o);
   });
   sel.value = current;
-  sel.onchange = () => { window.__searchTerm=null; current = sel.value; render(); };
+  sel.onchange = () => { window.__searchTerm=null; current = sel.value; updateTabs(); render(); };
 }
 function setActiveTab(v){
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.view===v));
@@ -1583,7 +1604,7 @@ function buildSearchIndex(){
   const md=[["Choppers","choppers",D.chopper_md],["monoWL","monowl",D.monowl_md],
             ["monoWL2","monowl2",D.monowl2_md],["monoWL4","monowl4",D.monowl4_md],
             ["monoWL5","monowl5",D.monowl5_md],["Sensitivity summary","senssummary",D.senssummary_md],["Water (high-Q)","water",D.water_md],["Water 2","water2",D.water2_md],["Water 3","water3",D.water3_md],["Water 4","water4",D.water4_md],["Water 5","water5",D.water5_md],["Water 6","water6",D.water6_md],["Water 7","water7",D.water7_md],["Water 8","water8",D.water8_md],["Floods 2026B","floods2026B",D.floods2026B_md],["Backgrounds 2026B","backgrounds2026B",D.backgrounds2026B_md],["drtsans sensitivity","drtsanssens",D.drtsanssens_md],["Calibration guide","calibguide",D.calibguide_md],["Direct beam over the years","directbeam",D.directbeam_md],["Blocked beam","blockedbeam",D.blockedbeam_md],["Reduction flow","reductionflow",D.reductionflow_md],["Attenuation (intro)","atten",D.attenuation_md]];
-  md.forEach(([lbl,v,t])=>{ if(t) ix.push({lbl,view:v,text:t}); });
+  md.forEach(([lbl,v,t])=>{ if(t) ix.push(STUDY_CYCLE[v] ? {lbl:lbl+" ("+STUDY_CYCLE[v]+")",view:v,cycle:STUDY_CYCLE[v],text:t} : {lbl,view:v,text:t}); });
   D.cycles.forEach(c=>{
     if(c.readme) ix.push({lbl:"Cycle "+c.id+" · README",view:"readme",cycle:c.id,text:c.readme});
     if(c.attenuation) ix.push({lbl:"Cycle "+c.id+" · Attenuation",view:"atten",cycle:c.id,text:c.attenuation});
@@ -1620,7 +1641,7 @@ function runSearch(q){
     it.onclick=()=>{
       window.__searchTerm=q;
       if(h.cycle && byId[h.cycle]){ current=h.cycle; const sel=document.getElementById("cycle"); if(sel) sel.value=current; }
-      view=h.view; setActiveTab(view);
+      view=h.view; updateTabs(); setActiveTab(view);
       box.classList.remove("on");
       render();
     };
@@ -1665,6 +1686,7 @@ function highlightIn(root,term){
 document.getElementById("genstamp").textContent = "Generated "+(D.generated||"—");
 document.getElementById("rootpath").textContent = D.display_root||"";
 buildSelect();
+updateTabs();
 render();
 </script>
 </body>
