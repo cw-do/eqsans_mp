@@ -4,6 +4,10 @@
 stable `1.35.0`) · **data:** IPTS-37618 Oct-2026 H2O batch · **scripts/inputs:**
 `2026B_mp/sensitivity_drtsans_qa/*.toml`, `2026B_mp/reduction/floods2026B/compare_qa.py`
 
+> **Update 2026-12-02:** `prepare_sensitivities_eqsans` is now in the **production `sans` environment**
+> (drtsans 1.38.0) — use `/usr/local/pixi/sans` below. The validation on this page was done with the
+> `sans_qa` 1.36.0rc2 release candidate. Official docs: <https://drtsans.readthedocs.io/latest/user/sensitivity_eqsans.html>
+
 The drtsans team has added a first-class EQSANS sensitivity builder that corrects for transmission and
 the sample-environment background — the same corrections we had been applying by hand in
 `prepare_sensitivity.py`. This page documents how to use it and checks that it agrees with our floods.
@@ -15,15 +19,15 @@ Two steps: a TOML configuration file, and one command.
 **Run the command** (non-interactive, from any shell):
 
 ```bash
-pixi run --frozen --manifest-path /usr/local/pixi/sans_qa \
+pixi run --frozen --manifest-path /usr/local/pixi/sans \
     prepare_sensitivities_eqsans  eqsans_sensitivity.toml  /path/to/output_sensitivity.nxs
 ```
 
 or interactively, as in the drtsans docs:
 
 ```bash
-nsd-pixi-shell.sh sans_qa
-(sans-qa) prepare_sensitivities_eqsans  eqsans_sensitivity.toml  output_sensitivity.nxs
+nsd-pixi-shell.sh sans
+(sans) prepare_sensitivities_eqsans  eqsans_sensitivity.toml  output_sensitivity.nxs
 ```
 
 The output path is a command-line argument, not a TOML key. Docs:

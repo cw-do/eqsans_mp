@@ -43,8 +43,9 @@ straddle the AgBe step (4).**
 **Environment.** `drtsans` is the Mantid/drtsans shell. `drtsans --classic <script.py> <args>` runs a
 script *with* its command-line flags; **bare `drtsans <script.py>` starts ipython and silently drops the
 flags** — so always use `--classic` when you pass arguments. `drtsans --dev` selects the newer `sans_dev`
-build; `sans_qa` (the default sensitivity builder's environment) is reached with
-`pixi run --frozen --manifest-path /usr/local/pixi/sans_qa <cmd>`. Pure-python helper scripts
+build. A drtsans console script (e.g. the default sensitivity builder) is run non-interactively with
+`pixi run --frozen --manifest-path /usr/local/pixi/sans <cmd>` (production; `sans_dev` / `sans_qa` for
+the dev / release-candidate builds). Pure-python helper scripts
 (`0_find_runs.py`, `generate.py`, the report tools) run under plain `python3`.
 
 **Finding runs.** Every calibration run is identified by its **title**, not its position in a block
@@ -143,13 +144,14 @@ banjo subtracted, blocked beam (same band) subtracted, TOF cuts 1650 / 3150 µs,
 
 ### 3a. Default method — drtsans `prepare_sensitivities_eqsans` (TOML)
 
-The drtsans team's first-class EQSANS sensitivity builder (environment **`sans_qa`**, drtsans ≥ 1.36). It
+The drtsans team's first-class EQSANS sensitivity builder (production environment **`sans`**, drtsans ≥ 1.38; first validated in `sans_qa` 1.36.0rc2). It
 takes a small TOML and does the whole recipe, computing the transmission correction as **T(λ, θ)** from
 the transmission runs. **This is the method to use.** Full documentation and the validation against the
 old script (they agree to 0.05–0.07 %) are on the **drtsans sensitivity** tab.
+**Official reference (TOML keys, defaults, options):** <https://drtsans.readthedocs.io/latest/user/sensitivity_eqsans.html>
 
 ```bash
-pixi run --frozen --manifest-path /usr/local/pixi/sans_qa \
+pixi run --frozen --manifest-path /usr/local/pixi/sans \
     prepare_sensitivities_eqsans  <config>.toml  /path/out.nxs        # output path is a CLI arg, not a TOML key
 ```
 
@@ -366,7 +368,7 @@ published at <https://cw-do.github.io/eqsans_mp/>); the cycle folders and `tools
 | 0 scaffold | `tools/new_cycle.py` | `python3 tools/new_cycle.py 2027A --tag jan` | — |
 | 1 dark | `tools/darkcurrent/copy_darkcurrent.py` | `python3 … <IPTS> 2027A` | — |
 | 2 flux | `<cycle>_mp/flux/run_flux.py` | `python3 run_flux.py <IPTS>` | confirm run range (step 0) |
-| 3 flood **(default)** | `prepare_sensitivities_eqsans` (sans_qa) | `pixi run --manifest-path /usr/local/pixi/sans_qa prepare_sensitivities_eqsans cfg.toml out.nxs` | TOML runs + geometry (pass 2) |
+| 3 flood **(default)** | `prepare_sensitivities_eqsans` (sans) | `pixi run --manifest-path /usr/local/pixi/sans prepare_sensitivities_eqsans cfg.toml out.nxs` | TOML runs + geometry (pass 2) |
 | 3 flood (legacy) | `<cycle>_mp/prepare_sensitivity.py` | `drtsans --classic prepare_sensitivity.py <c> [--nominal]` | `CONFIGS` runs |
 | 3 flood QC | `check_sensitivity.py` | `python3 check_sensitivity.py --save qc.png` | — |
 | 4 AgBe | `<cycle>_mp/agbe_calibration/agbe_reducenfit.py` | `drtsans --classic agbe_reducenfit.py` | `CONFIGURATION` block (files, runs, `SAMPLE_OFFSET`) |
