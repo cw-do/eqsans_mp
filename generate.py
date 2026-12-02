@@ -118,7 +118,7 @@ ASSETS_DIR = os.path.join(DOC_DIR, "assets")
 # which mount the generator happens to run from.
 DISPLAY_ROOT = "/SNS/EQSANS/shared/NeXusFiles/EQSANS"
 
-CYCLE_RE = re.compile(r"^(\d{4})([AB])_mp$")
+CYCLE_RE = re.compile(r"^(\d{4})([AB])(\d?)_mp$")  # optional suffix: 2026B2 = post-outage recalibration
 
 # distance tokens found in sensitivity / flux file names -> metres
 DIST_TOKENS = [
@@ -885,15 +885,15 @@ def build_provenance(cycle_dir, has_flux, has_dark):
 
 # --- per-cycle scan --------------------------------------------------------
 
-def sort_key(year, half):
-    return year + (0.2 if half == "B" else 0.1)
+def sort_key(year, half, sub=""):
+    return year + (0.2 if half == "B" else 0.1) + (0.01 * int(sub) if sub else 0)
 
 
 def scan_cycle(folder):
     cycle_dir = os.path.join(ROOT, folder)
     m = CYCLE_RE.match(folder)
-    year, half = int(m.group(1)), m.group(2)
-    cid = f"{year}{half}"
+    year, half, sub = int(m.group(1)), m.group(2), m.group(3)
+    cid = f"{year}{half}{sub}"
 
     dark = find_dark_current(cycle_dir)
     sens = find_sensitivity(cycle_dir)
@@ -937,7 +937,7 @@ def scan_cycle(folder):
         "path": display_path(cycle_dir),
         "year": year,
         "half": half,
-        "sort": sort_key(year, half),
+        "sort": sort_key(year, half, sub),
         "mtime": mtime_iso(cycle_dir),
         "ipts": ipts,
         "dark_current": dark,
